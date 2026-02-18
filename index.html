@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LexFolio AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@300;400;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Playfair Display"', 'serif'],
+              sans: ['"Inter"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            colors: {
+              navy: {
+                800: '#1e293b',
+                900: '#0f172a',
+                950: '#020617',
+              },
+              gold: {
+                400: '#fbbf24',
+                500: '#f59e0b',
+                600: '#d97706',
+              },
+              notebook: {
+                bg: '#F8FAFC',
+                surface: '#FFFFFF',
+                surfaceHighlight: '#F1F5F9',
+                text: '#0F172A',
+                muted: '#64748B',
+                accent: '#0F172A',
+                legal: '#991B1B',
+                success: '#166534',
+              }
+            },
+            typography: {
+              DEFAULT: {
+                css: {
+                  maxWidth: 'none',
+                  p: { margin: '0.5em 0' },
+                  h1: { fontFamily: '"Playfair Display", serif' },
+                  h2: { fontFamily: '"Playfair Display", serif' },
+                  h3: { fontFamily: '"Playfair Display", serif' },
+                }
+              }
+            },
+            animation: {
+              blob: "blob 7s infinite",
+              "fade-in-up": "fadeInUp 0.5s ease-out forwards",
+            },
+            keyframes: {
+              blob: {
+                "0%": {
+                  transform: "translate(0px, 0px) scale(1)",
+                },
+                "33%": {
+                  transform: "translate(30px, -50px) scale(1.1)",
+                },
+                "66%": {
+                  transform: "translate(-20px, 20px) scale(0.9)",
+                },
+                "100%": {
+                  transform: "translate(0px, 0px) scale(1)",
+                },
+              },
+              fadeInUp: {
+                "0%": {
+                  opacity: "0",
+                  transform: "translateY(10px)",
+                },
+                "100%": {
+                  opacity: "1",
+                  transform: "translateY(0)",
+                },
+              },
+            },
+          }
+        },
+        plugins: [
+          function({ addUtilities }) {
+            const newUtilities = {
+              '.animation-delay-2000': {
+                'animation-delay': '2s',
+              },
+              '.animation-delay-4000': {
+                'animation-delay': '4s',
+              },
+              '.ProseMirror': {
+                outline: 'none',
+                minHeight: '100%',
+              },
+              '.ProseMirror p.is-editor-empty:first-child::before': {
+                color: '#adb5bd',
+                content: 'attr(data-placeholder)',
+                float: 'left',
+                height: '0',
+                pointerEvents: 'none',
+              },
+            }
+            addUtilities(newUtilities)
+          }
+        ]
+      }
+    </script>
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #F8FAFC;
+        color: #0F172A;
+      }
+      .dark body {
+        background-color: #0f172a;
+        color: #e2e8f0;
+      }
+      .glass-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .glass-dark {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      }
+      .ProseMirror table {
+        border-collapse: collapse;
+        table-layout: fixed;
+        width: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      .ProseMirror td,
+      .ProseMirror th {
+        min-width: 1em;
+        border: 2px solid #ced4da;
+        padding: 3px 5px;
+        vertical-align: top;
+        box-sizing: border-box;
+        position: relative;
+      }
+      .ProseMirror th {
+        font-weight: bold;
+        text-align: left;
+        background-color: #f1f3f5;
+      }
+      .ProseMirror .selectedCell:after {
+        z-index: 2;
+        position: absolute;
+        content: "";
+        left: 0; right: 0; top: 0; bottom: 0;
+        background: rgba(200, 200, 255, 0.4);
+        pointer-events: none;
+      }
+      
+      /* REVISED MAGIC HIGHLIGHT (Word Comment Bubble Style) */
+      .magic-highlight {
+        border-bottom: 2px solid #8b5cf6; /* Purple underline */
+        background-color: rgba(139, 92, 246, 0.1); /* Very light purple background */
+        cursor: pointer;
+        position: relative;
+        transition: background-color 0.2s ease;
+      }
+      
+      .magic-highlight:hover {
+        background-color: rgba(139, 92, 246, 0.2);
+      }
+
+      /* Tooltip Bubble logic using pseudo-elements */
+      .magic-highlight:hover::after {
+        content: "✨ Sugerencia IA";
+        position: absolute;
+        top: -25px;
+        left: 0;
+        background: #8b5cf6;
+        color: white;
+        padding: 2px 6px;
+        font-size: 10px;
+        border-radius: 4px;
+        white-space: nowrap;
+        font-weight: bold;
+        z-index: 10;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        pointer-events: none;
+      }
+
+      .dark .magic-highlight {
+        border-bottom: 2px solid #d8b4fe;
+        background-color: rgba(216, 180, 254, 0.1);
+        color: inherit;
+      }
+      
+      /* PRINT STYLES */
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        .ProseMirror, .ProseMirror * {
+          visibility: visible;
+        }
+        /* Hide highlights in print */
+        .magic-highlight {
+          background-color: transparent !important;
+          border-bottom: none !important;
+          color: inherit !important;
+        }
+        .magic-highlight::after {
+          display: none !important;
+        }
+        
+        /* Basic print reset */
+        .ProseMirror {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          margin: 0;
+          padding: 0 !important;
+          color: black !important;
+          font-size: 12pt !important;
+          line-height: 1.5 !important;
+        }
+      }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
+        "react": "https://esm.sh/react@18.2.0",
+        "react/": "https://esm.sh/react@18.2.0/",
+        "react-dom": "https://esm.sh/react-dom@18.2.0",
+        "react-dom/": "https://esm.sh/react-dom@18.2.0/",
+        "react-markdown": "https://esm.sh/react-markdown@9.0.1?external=react,react-dom",
+        "@tiptap/core": "https://esm.sh/@tiptap/core@2.2.4",
+        "@tiptap/react": "https://esm.sh/@tiptap/react@2.2.4?external=react,react-dom",
+        "@tiptap/starter-kit": "https://esm.sh/@tiptap/starter-kit@2.2.4",
+        "@tiptap/extension-image": "https://esm.sh/@tiptap/extension-image@2.2.4",
+        "@tiptap/extension-table": "https://esm.sh/@tiptap/extension-table@2.2.4",
+        "@tiptap/extension-table-row": "https://esm.sh/@tiptap/extension-table-row@2.2.4",
+        "@tiptap/extension-table-cell": "https://esm.sh/@tiptap/extension-table-cell@2.2.4",
+        "@tiptap/extension-table-header": "https://esm.sh/@tiptap/extension-table-header@2.2.4",
+        "@tiptap/extension-text-align": "https://esm.sh/@tiptap/extension-text-align@2.2.4",
+        "@tiptap/extension-underline": "https://esm.sh/@tiptap/extension-underline@2.2.4",
+        "@tiptap/extension-placeholder": "https://esm.sh/@tiptap/extension-placeholder@2.2.4",
+        "@tiptap/extension-typography": "https://esm.sh/@tiptap/extension-typography@2.2.4",
+        "@tiptap/extension-font-family": "https://esm.sh/@tiptap/extension-font-family@2.2.4",
+        "@tiptap/extension-text-style": "https://esm.sh/@tiptap/extension-text-style@2.2.4",
+        "@tiptap/extension-color": "https://esm.sh/@tiptap/extension-color@2.2.4",
+        "lucide-react": "https://esm.sh/lucide-react@0.344.0?external=react,react-dom",
+        "mammoth": "https://esm.sh/mammoth@1.7.1"
+      }
+    }
+    </script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-notebook-bg text-notebook-text overflow-hidden h-screen w-screen transition-colors duration-200">
+    <div id="root" class="h-full w-full"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
